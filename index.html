@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>化学式练习器 | 错题本功能</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f2f8;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 20px;
+            overflow-x: hidden;
+        }
+
+        /* 主卡片容器 - 完全居中 */
+        .main-card {
+            max-width: 1280px;
+            width: 100%;
+            background: #ffffff;
+            border-radius: 48px;
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.1);
+            padding: 32px 28px 44px;
+            transition: all 0.2s;
+            margin: 0 auto;
+        }
+
+        /* 标题区 */
+        h1 {
+            text-align: center;
+            font-size: 2rem;
+            font-weight: 650;
+            background: linear-gradient(135deg, #1f4e6e, #2c7da0);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            margin-bottom: 24px;
+            letter-spacing: -0.3px;
+        }
+
+        /* 主按钮组 (化学式/名称/答案) */
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        /* 错题工具栏 */
+        .wrong-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 26px;
+            padding: 8px 0;
+            border-top: 1px solid #eef2f8;
+            border-bottom: 1px solid #eef2f8;
+        }
+
+        .tool-btn {
+            background: #f8fafc;
+            border: 1px solid #dce5ec;
+            border-radius: 40px;
+            padding: 8px 16px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #2c5a6e;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+
+        .tool-btn:hover {
+            background: #e9f0f5;
+            border-color: #bdd3e4;
+            transform: translateY(-1px);
+        }
+
+        .tool-btn.danger:hover {
+            background: #ffe8e6;
+            border-color: #e0b4b0;
+            color: #c0392b;
+        }
+
+        .wrong-count {
+            background: #e67e22;
+            color: white;
+            border-radius: 30px;
+            padding: 2px 8px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            margin-left: 6px;
+        }
+
+        button {
+            padding: 12px 20px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            font-weight: 500;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+        }
+
+        .btn-formula {
+            background: #2c7da0;
+            color: white;
+        }
+
+        .btn-name {
+            background: #2e9c6b;
+            color: white;
+        }
+
+        .btn-answer {
+            background: #e67e22;
+            color: white;
+            pointer-events: none;
+            opacity: 0.55;
+        }
+
+        .btn-answer.active {
+            pointer-events: auto;
+            opacity: 1;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 20px -8px rgba(0, 0, 0, 0.2);
+        }
+
+        /* 初始提示框 */
+        .init-prompt {
+            border: 2px solid #e2edf7;
+            border-radius: 40px;
+            padding: 48px 20px;
+            background: #fafdff;
+            font-size: 1.3rem;
+            color: #6f8eac;
+            font-weight: 500;
+            text-align: center;
+            min-height: 180px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 三列练习网格 */
+        .questions-container {
+            display: none;
+            grid-template-columns: 1fr;
+            gap: 24px;
+        }
+
+        .questions-container.active {
+            display: grid;
+        }
+
+        /* 题目卡片 - 答案在题目下方，增加错题按钮 */
+        .question-card {
+            background: #ffffff;
+            border-radius: 32px;
+            padding: 20px 16px 18px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.03), 0 0 0 1px #eef2f8;
+            transition: all 0.2s;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .display-area {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #1e3b4a;
+            margin-bottom: 14px;
+            word-break: break-word;
+            line-height: 1.3;
+            text-align: center;
+        }
+
+        /* 下标样式 */
+        .sub {
+            font-size: 0.58em;
+            position: relative;
+            bottom: -0.30em;
+            left: 0.02em;
+            line-height: 0.8;
+            margin-right: 0.08em;
+        }
+
+        .answer-area {
+            font-size: 1rem;
+            font-weight: 600;
+            background: #f0f7fc;
+            padding: 10px 18px;
+            border-radius: 60px;
+            display: inline-block;
+            color: #c0392b;
+            width: auto;
+            min-width: 160px;
+            text-align: center;
+            margin: 8px 0 10px;
+        }
+
+        /* 记错题按钮样式 */
+        .mark-wrong-btn {
+            background: transparent;
+            border: 1px solid #e2e8f0;
+            border-radius: 40px;
+            padding: 5px 14px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #7f8c8d;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 5px;
+            box-shadow: none;
+        }
+
+        .mark-wrong-btn:hover {
+            background: #fff1e6;
+            border-color: #f0b27a;
+            color: #e67e22;
+            transform: translateY(-1px);
+        }
+
+        /* 桌面端三列布局 */
+        @media (min-width: 901px) {
+            .btn-group {
+                flex-direction: row;
+                gap: 24px;
+                justify-content: center;
+            }
+            .questions-container {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 28px;
+            }
+            .display-area {
+                font-size: 2.2rem;
+                margin-bottom: 16px;
+            }
+            .answer-area {
+                font-size: 1.05rem;
+            }
+            .main-card {
+                padding: 38px 36px 50px;
+            }
+            .wrong-toolbar {
+                margin-bottom: 32px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .main-card {
+                padding: 20px 16px 32px;
+            }
+            h1 {
+                font-size: 1.6rem;
+            }
+            .display-area {
+                font-size: 1.5rem;
+            }
+            .tool-btn {
+                padding: 6px 12px;
+                font-size: 0.75rem;
+            }
+        }
+
+        /* ========= 左侧独立 📚 按钮与左侧边栏 (保持原样) ========= */
+        .book-float-btn {
+            position: fixed;
+            left: 24px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 56px;
+            height: 56px;
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0,0,0,0.02);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            z-index: 990;
+            border: none;
+            backdrop-filter: blur(2px);
+            color: #2c7da0;
+        }
+
+        .book-float-btn:hover {
+            transform: translateY(-50%) scale(1.04);
+            background: #ffffff;
+            box-shadow: 0 18px 28px -8px rgba(0, 0, 0, 0.2);
+        }
+
+        @media (max-width: 700px) {
+            .book-float-btn {
+                left: 16px;
+                width: 48px;
+                height: 48px;
+                font-size: 1.7rem;
+                top: auto;
+                bottom: 24px;
+                transform: translateY(0);
+            }
+            .book-float-btn:hover {
+                transform: translateY(0) scale(1.04);
+            }
+        }
+
+        /* 侧边栏样式 (左侧滑出) 完全保留，无错题扰动 */
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(28, 40, 51, 0.4);
+            backdrop-filter: blur(3px);
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.25s ease, visibility 0s linear 0.25s;
+        }
+
+        .sidebar-overlay.active {
+            opacity: 1;
+            visibility: visible;
+            transition: opacity 0.25s ease, visibility 0s linear 0s;
+        }
+
+        .knowledge-sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 320px;
+            max-width: 86vw;
+            height: 100%;
+            background-color: #ffffff;
+            box-shadow: 8px 0 28px rgba(0, 0, 0, 0.12);
+            z-index: 1001;
+            transform: translateX(-100%);
+            transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            overflow-x: hidden;
+            border-right: 1px solid #edf2f7;
+        }
+
+        .knowledge-sidebar.open {
+            transform: translateX(0);
+        }
+
+        .sidebar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 20px 14px 24px;
+            border-bottom: 1px solid #eef2f8;
+            background: #fff;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .sidebar-header h3 {
+            font-size: 1.45rem;
+            font-weight: 600;
+            color: #1e4663;
+        }
+
+        .close-sidebar {
+            background: #f0f3f8;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            width: 34px;
+            height: 34px;
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+        }
+
+        .sidebar-content {
+            flex: 1;
+            padding: 8px 20px 32px 24px;
+        }
+
+        .section-title {
+            font-size: 1.22rem;
+            font-weight: 600;
+            color: #2c6e9e;
+            margin: 24px 0 14px 0;
+            padding-left: 8px;
+            border-left: 4px solid #2c7da0;
+        }
+
+        .ion-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fbfdff;
+            border-radius: 24px;
+            overflow: hidden;
+        }
+
+        .ion-table th, .ion-table td {
+            padding: 12px 8px;
+            text-align: left;
+            border-bottom: 1px solid #eef2f8;
+            font-size: 0.95rem;
+        }
+
+        .valence-card {
+            background: #f9fbfe;
+            border-radius: 24px;
+            padding: 18px;
+            margin: 12px 0 8px;
+            border: 1px solid #eef2f8;
+        }
+
+        .rhyme-line {
+            font-size: 0.98rem;
+            line-height: 1.7;
+            color: #1e3a5f;
+            padding: 5px 0;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-card">
+    <h1>🧪 化学式练习器</h1>
+
+    <div class="btn-group">
+        <button class="btn-formula" id="btnFormula">📄 随机生成3个化学式</button>
+        <button class="btn-name" id="btnName">📖 随机生成3个中文名称</button>
+        <button class="btn-answer" id="btnAnswer">🔍 显示答案</button>
+    </div>
+
+    <!-- 错题管理工具栏 -->
+    <div class="wrong-toolbar">
+        <div class="tool-btn" id="wrongCountBtn">📘 错题本 <span id="wrongCountBadge" class="wrong-count">0</span></div>
+        <div class="tool-btn" id="exportWrongBtn">💾 导出错题</div>
+        <div class="tool-btn danger" id="clearWrongBtn">🗑️ 清空错题本</div>
+    </div>
+
+    <!-- 初始提示框 -->
+    <div class="init-prompt" id="initPrompt">
+        ✨ 点击上方按钮开始练习 ✨
+    </div>
+
+    <!-- 三列练习容器 -->
+    <div class="questions-container" id="questionsContainer">
+        <div class="question-card">
+            <div class="display-area" id="display1"></div>
+            <div class="answer-area" id="answer1"></div>
+            <button class="mark-wrong-btn" data-idx="0">📌 记错题</button>
+        </div>
+        <div class="question-card">
+            <div class="display-area" id="display2"></div>
+            <div class="answer-area" id="answer2"></div>
+            <button class="mark-wrong-btn" data-idx="1">📌 记错题</button>
+        </div>
+        <div class="question-card">
+            <div class="display-area" id="display3"></div>
+            <div class="answer-area" id="answer3"></div>
+            <button class="mark-wrong-btn" data-idx="2">📌 记错题</button>
+        </div>
+    </div>
+</div>
+
+<!-- 左侧独立 📚 按钮 (左侧边栏) -->
+<button class="book-float-btn" id="knowledgeBookBtn" aria-label="打开化学资料库">📚</button>
+
+<!-- 左侧滑出侧边栏 -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="knowledge-sidebar" id="knowledgeSidebar">
+    <div class="sidebar-header">
+        <h3>📘 化学小栈</h3>
+        <button class="close-sidebar" id="closeSidebarBtn">✕</button>
+    </div>
+    <div class="sidebar-content">
+        <div class="section-title">⚛️ 常见原子团</div>
+        <table class="ion-table">
+            <thead><tr><th>原子团</th><th>离子符号</th></tr></thead>
+            <tbody>
+                <tr><td>氢氧根</td><td>OH<sup>-</sup></td></tr>
+                <tr><td>硝酸根</td><td>NO<sub>3</sub><sup>-</sup></td></tr>
+                <tr><td>硫酸根</td><td>SO<sub>4</sub><sup>2-</sup></td></tr>
+                <tr><td>碳酸根</td><td>CO<sub>3</sub><sup>2-</sup></td></tr>
+                <tr><td>铵根</td><td>NH<sub>4</sub><sup>+</sup></td></tr>
+            </tbody>
+        </table>
+        <div class="section-title">🧪 化合价口诀</div>
+        <div class="valence-card">
+            <div class="rhyme-line">🥇 钾钠银氢 <strong>正一价</strong> (K Na Ag H)</div>
+            <div class="rhyme-line">🥈 钙镁钡锌 <strong>正二价</strong> (Ca Mg Ba Zn)</div>
+            <div class="rhyme-line">❄️ 氟氯溴碘 <strong>负一价</strong> (F Cl Br I)</div>
+            <div class="rhyme-line">🍃 通常氧为 <strong>负二价</strong></div>
+            <div class="rhyme-line">🔺 三铝四硅 <strong>五价磷</strong> (Al +3, Si +4, P +5)</div>
+            <div class="rhyme-line">🔸 <strong>一二铜</strong> 、 <strong>二三铁</strong> (Cu +1/+2, Fe +2/+3)</div>
+            <hr>
+            <div>💡 亚铜(+1) 铜(+2) &nbsp;|&nbsp; 亚铁(+2) 铁(+3)</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ========================= 化学数据引擎 (原版完整) =========================
+    const cations = [
+        { symbol: 'K', name: '钾', charge: 1, isPolyatomic: false, symbolHTML: 'K' },
+        { symbol: 'Na', name: '钠', charge: 1, isPolyatomic: false, symbolHTML: 'Na' },
+        { symbol: 'NH4', name: '铵', charge: 1, isPolyatomic: true, symbolHTML: 'NH<span class="sub">4</span>' },
+        { symbol: 'Ba', name: '钡', charge: 2, isPolyatomic: false, symbolHTML: 'Ba' },
+        { symbol: 'Ca', name: '钙', charge: 2, isPolyatomic: false, symbolHTML: 'Ca' },
+        { symbol: 'Mg', name: '镁', charge: 2, isPolyatomic: false, symbolHTML: 'Mg' },
+        { symbol: 'Al', name: '铝', charge: 3, isPolyatomic: false, symbolHTML: 'Al' },
+        { symbol: 'Mn', name: '锰', charge: 2, isPolyatomic: false, symbolHTML: 'Mn' },
+        { symbol: 'Zn', name: '锌', charge: 2, isPolyatomic: false, symbolHTML: 'Zn' },
+        { symbol: 'Fe', name: '亚铁', charge: 2, isPolyatomic: false, symbolHTML: 'Fe' },
+        { symbol: 'Fe', name: '铁', charge: 3, isPolyatomic: false, symbolHTML: 'Fe' },
+        { symbol: 'Cu', name: '亚铜', charge: 1, isPolyatomic: false, symbolHTML: 'Cu' },
+        { symbol: 'Cu', name: '铜', charge: 2, isPolyatomic: false, symbolHTML: 'Cu' },
+        { symbol: 'Ag', name: '银', charge: 1, isPolyatomic: false, symbolHTML: 'Ag' }
+    ];
+
+    const anions = [
+        { symbol: 'OH', name: '氢氧根', charge: -1, isPolyatomic: true, symbolHTML: 'OH' },
+        { symbol: 'NO3', name: '硝酸根', charge: -1, isPolyatomic: true, symbolHTML: 'NO<span class="sub">3</span>' },
+        { symbol: 'Cl', name: '氯', charge: -1, isPolyatomic: false, symbolHTML: 'Cl' },
+        { symbol: 'SO4', name: '硫酸根', charge: -2, isPolyatomic: true, symbolHTML: 'SO<span class="sub">4</span>' },
+        { symbol: 'CO3', name: '碳酸根', charge: -2, isPolyatomic: true, symbolHTML: 'CO<span class="sub">3</span>' },
+        { symbol: 'O', name: '氧', charge: -2, isPolyatomic: false, symbolHTML: 'O' }
+    ];
+
+    const fixedCompounds = [
+        { formula: 'H<span class="sub">2</span>O<span class="sub">2</span>', chineseName: '过氧化氢' },
+        { formula: 'P<span class="sub">2</span>O<span class="sub">5</span>', chineseName: '五氧化二磷' },
+        { formula: 'KMnO<span class="sub">4</span>', chineseName: '高锰酸钾' },
+        { formula: 'K<span class="sub">2</span>MnO<span class="sub">4</span>', chineseName: '锰酸钾' },
+        { formula: 'SO<span class="sub">3</span>', chineseName: '三氧化硫' },
+        { formula: 'MnO<span class="sub">2</span>', chineseName: '二氧化锰' }
+    ];
+
+    const COOL_DOWN_COUNT = 10;
+    let coolDownPool = [];
+    let currentQuestions = [null, null, null];
+    let currentMode = ''; // 'formula' 或 'name'
+    const initPrompt = document.getElementById('initPrompt');
+    const questionsContainer = document.getElementById('questionsContainer');
+    const answerBtn = document.getElementById('btnAnswer');
+
+    // 错题本数组
+    let wrongQuestions = [];  // 存储 { mode, questionPlain, answerPlain, timestamp }
+
+    // 辅助函数: 将带<span class="sub">的HTML公式转化为纯文本下标 (例如 H<span class="sub">2</span>O -> H2O)
+    function htmlFormulaToPlain(htmlStr) {
+        if (!htmlStr) return '';
+        // 创建临时div解析
+        const div = document.createElement('div');
+        div.innerHTML = htmlStr;
+        // 处理 .sub 元素: 将内容直接拼接到前面, 移除标签
+        const subs = div.querySelectorAll('.sub');
+        subs.forEach(sub => {
+            const text = sub.textContent;
+            sub.replaceWith(text);
+        });
+        // 移除可能残留的其他标签
+        return div.textContent || div.innerText || '';
+    }
+
+    // 根据当前索引获取纯文本题目和答案 (用于错题记录)
+    function getCurrentQuestionPlain(index) {
+        if (!currentQuestions[index] || !currentMode) return null;
+        const compound = currentQuestions[index];
+        let questionText = '';
+        let answerText = '';
+        if (currentMode === 'formula') {
+            // 题目为化学式(HTML) -> 转纯文本
+            questionText = htmlFormulaToPlain(compound.formula);
+            answerText = compound.chineseName;
+        } else { // name模式
+            questionText = compound.chineseName;
+            answerText = htmlFormulaToPlain(compound.formula);
+        }
+        return { questionPlain: questionText, answerPlain: answerText };
+    }
+
+    // 记录错题 (由卡片按钮触发)
+    function markWrongQuestion(index) {
+        if (!currentMode || !currentQuestions[index]) {
+            alert('请先开始练习（点击生成题目）');
+            return;
+        }
+        const plainData = getCurrentQuestionPlain(index);
+        if (!plainData) return;
+        const { questionPlain, answerPlain } = plainData;
+        const modeDesc = currentMode === 'formula' ? '化学式 → 中文名称' : '中文名称 → 化学式';
+        const wrongItem = {
+            mode: modeDesc,
+            question: questionPlain,
+            answer: answerPlain,
+            timestamp: new Date().toLocaleString()
+        };
+        wrongQuestions.push(wrongItem);
+        updateWrongCountUI();
+        // 给一个小反馈（非侵入）
+        const btn = document.querySelector(`.mark-wrong-btn[data-idx="${index}"]`);
+        if (btn) {
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '✅ 已记录';
+            setTimeout(() => { btn.innerHTML = originalText; }, 800);
+        }
+    }
+
+    // 更新错题本数量显示
+    function updateWrongCountUI() {
+        const badge = document.getElementById('wrongCountBadge');
+        if (badge) badge.textContent = wrongQuestions.length;
+    }
+
+    // 导出错题本 (txt文件)
+    function exportWrongQuestions() {
+        if (wrongQuestions.length === 0) {
+            alert('错题本空空如也，先记录一些错题吧～');
+            return;
+        }
+        let content = '📚 化学式练习器 - 错题本\n';
+        content += `导出时间: ${new Date().toLocaleString()}\n`;
+        content += `共计 ${wrongQuestions.length} 道错题\n`;
+        content += '='.repeat(50) + '\n\n';
+        wrongQuestions.forEach((item, idx) => {
+            content += `【${idx + 1}】 ${item.mode}\n`;
+            content += `📌 题目: ${item.question}\n`;
+            content += `✅ 正确答案: ${item.answer}\n`;
+            content += `⏱️ 记录时间: ${item.timestamp}\n`;
+            content += '-'.repeat(40) + '\n\n';
+        });
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        link.href = url;
+        link.download = `错题本_${new Date().toISOString().slice(0,19).replace(/:/g, '-')}.txt`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    }
+
+    // 清空错题本
+    function clearWrongQuestions() {
+        if (wrongQuestions.length === 0) return;
+        if (confirm(`确定要清空 ${wrongQuestions.length} 条错题记录吗？`)) {
+            wrongQuestions = [];
+            updateWrongCountUI();
+            alert('错题本已清空');
+        }
+    }
+
+    // ========= 原有化学式核心逻辑 (保留完整) =========
+    function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
+
+    function getFormula(cation, anion) {
+        if (cation.symbol === 'Fe' && cation.charge === 3 && anion.symbol === 'O') return 'Fe<span class="sub">3</span>O<span class="sub">4</span>';
+        if (cation.symbol === 'Mn' && cation.charge === 2 && anion.symbol === 'O') return 'MnO<span class="sub">2</span>';
+        const chargeCation = Math.abs(cation.charge);
+        const chargeAnion = Math.abs(anion.charge);
+        const lcm = (chargeCation * chargeAnion) / gcd(chargeCation, chargeAnion);
+        const subCation = lcm / chargeCation;
+        const subAnion = lcm / chargeAnion;
+        let formulaHTML = '';
+        if (cation.isPolyatomic && subCation > 1) formulaHTML += '(';
+        formulaHTML += cation.symbolHTML;
+        if (cation.isPolyatomic && subCation > 1) formulaHTML += ')';
+        if (subCation > 1) formulaHTML += `<span class="sub">${subCation}</span>`;
+        if (anion.isPolyatomic && subAnion > 1) formulaHTML += '(';
+        formulaHTML += anion.symbolHTML;
+        if (anion.isPolyatomic && subAnion > 1) formulaHTML += ')';
+        if (subAnion > 1) formulaHTML += `<span class="sub">${subAnion}</span>`;
+        return formulaHTML;
+    }
+
+    function getChineseName(cation, anion) {
+        if (cation.symbol === 'Fe' && cation.charge === 3 && anion.symbol === 'O') return '四氧化三铁';
+        if (cation.symbol === 'Mn' && cation.charge === 2 && anion.symbol === 'O') return '二氧化锰';
+        if (anion.symbol === 'O') {
+            if (cation.symbol === 'Cu' && cation.charge === 1) return '氧化亚铜';
+            if (cation.symbol === 'Cu' && cation.charge === 2) return '氧化铜';
+            if (cation.symbol === 'Fe' && cation.charge === 2) return '氧化亚铁';
+            if (cation.symbol === 'Fe' && cation.charge === 3) return '氧化铁';
+        }
+        let name = '';
+        if (anion.symbol === 'OH') name = `氢氧化${cation.name}`;
+        else if (anion.symbol === 'Cl') name = `氯化${cation.name}`;
+        else if (anion.symbol === 'NO3') name = `硝酸${cation.name}`;
+        else if (anion.symbol === 'SO4') name = `硫酸${cation.name}`;
+        else if (anion.symbol === 'CO3') name = `碳酸${cation.name}`;
+        else if (anion.symbol === 'O') name = `氧化${cation.name}`;
+        return name;
+    }
+
+    function getCompoundId(cation, anion) { return `${cation.symbol}-${cation.charge}-${anion.symbol}`; }
+
+    function generateValidCompound() {
+        let compound = null;
+        let attempts = 0;
+        while (!compound && attempts < 100) {
+            attempts++;
+            if (Math.random() < 0.5 && fixedCompounds.length) {
+                const fixed = fixedCompounds[Math.floor(Math.random() * fixedCompounds.length)];
+                const fixedId = `fixed-${fixed.formula}`;
+                if (!coolDownPool.includes(fixedId)) {
+                    compound = { id: fixedId, formula: fixed.formula, chineseName: fixed.chineseName };
+                    coolDownPool.push(fixedId);
+                    if (coolDownPool.length > COOL_DOWN_COUNT) coolDownPool.shift();
+                    return compound;
+                }
+            } else {
+                const cation = cations[Math.floor(Math.random() * cations.length)];
+                const anion = anions[Math.floor(Math.random() * anions.length)];
+                if (anion.symbol === 'O' && cation.symbol === 'NH4') continue;
+                const cid = getCompoundId(cation, anion);
+                if (!coolDownPool.includes(cid)) {
+                    compound = { id: cid, cation, anion, formula: getFormula(cation, anion), chineseName: getChineseName(cation, anion) };
+                    coolDownPool.push(cid);
+                    if (coolDownPool.length > COOL_DOWN_COUNT) coolDownPool.shift();
+                }
+            }
+        }
+        if (!compound) {
+            const defC = cations[0], defA = anions[0];
+            compound = { id: getCompoundId(defC, defA), cation: defC, anion: defA, formula: getFormula(defC, defA), chineseName: getChineseName(defC, defA) };
+        }
+        return compound;
+    }
+
+    function generate3Compounds() { return [generateValidCompound(), generateValidCompound(), generateValidCompound()]; }
+
+    function showFormula() {
+        currentMode = 'formula';
+        const compounds = generate3Compounds();
+        currentQuestions = compounds;
+        for (let i = 1; i <= 3; i++) document.getElementById(`answer${i}`).textContent = '';
+        document.getElementById('display1').innerHTML = compounds[0].formula;
+        document.getElementById('display2').innerHTML = compounds[1].formula;
+        document.getElementById('display3').innerHTML = compounds[2].formula;
+        initPrompt.style.display = 'none';
+        questionsContainer.classList.add('active');
+        answerBtn.classList.add('active');
+    }
+
+    function showName() {
+        currentMode = 'name';
+        const compounds = generate3Compounds();
+        currentQuestions = compounds;
+        for (let i = 1; i <= 3; i++) document.getElementById(`answer${i}`).textContent = '';
+        document.getElementById('display1').textContent = compounds[0].chineseName;
+        document.getElementById('display2').textContent = compounds[1].chineseName;
+        document.getElementById('display3').textContent = compounds[2].chineseName;
+        initPrompt.style.display = 'none';
+        questionsContainer.classList.add('active');
+        answerBtn.classList.add('active');
+    }
+
+    function showAnswer() {
+        if (!currentQuestions[0] || !currentMode) return;
+        currentQuestions.forEach((compound, idx) => {
+            const ansDiv = document.getElementById(`answer${idx + 1}`);
+            if (currentMode === 'formula') ansDiv.textContent = `中文名称：${compound.chineseName}`;
+            else ansDiv.innerHTML = `化学式：${compound.formula}`;  // 支持下标
+        });
+    }
+
+    // 绑定主按钮
+    document.getElementById('btnFormula').addEventListener('click', showFormula);
+    document.getElementById('btnName').addEventListener('click', showName);
+    document.getElementById('btnAnswer').addEventListener('click', showAnswer);
+
+    // 错题本按钮绑定
+    document.getElementById('exportWrongBtn').addEventListener('click', exportWrongQuestions);
+    document.getElementById('clearWrongBtn').addEventListener('click', clearWrongQuestions);
+    document.getElementById('wrongCountBtn').addEventListener('click', () => {
+        if (wrongQuestions.length === 0) alert('错题本暂无记录，做题时点击下方“记错题”按钮即可收录');
+        else alert(`当前错题本共有 ${wrongQuestions.length} 道错题，可点击“导出错题”保存文件。`);
+    });
+
+    // 为三个记错题按钮绑定事件 (使用委托或直接绑定)
+    document.querySelectorAll('.mark-wrong-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const idx = parseInt(btn.getAttribute('data-idx'), 10);
+            markWrongQuestion(idx);
+        });
+    });
+
+    // 左侧边栏逻辑 (原封不动)
+    const bookBtn = document.getElementById('knowledgeBookBtn');
+    const sidebar = document.getElementById('knowledgeSidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+    const closeSidebarBtn = document.getElementById('closeSidebarBtn');
+    function openSidebar() { sidebar.classList.add('open'); overlay.classList.add('active'); document.body.style.overflow = 'hidden'; }
+    function closeSidebar() { sidebar.classList.remove('open'); overlay.classList.remove('active'); document.body.style.overflow = ''; }
+    bookBtn.addEventListener('click', () => { if (sidebar.classList.contains('open')) closeSidebar(); else openSidebar(); });
+    closeSidebarBtn.addEventListener('click', closeSidebar);
+    overlay.addEventListener('click', closeSidebar);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sidebar.classList.contains('open')) closeSidebar(); });
+    sidebar.addEventListener('click', (e) => e.stopPropagation());
+    initPrompt.style.display = 'flex';
+    questionsContainer.classList.remove('active');
+    answerBtn.classList.remove('active');
+    updateWrongCountUI();
+</script>
+</body>
+</html>
